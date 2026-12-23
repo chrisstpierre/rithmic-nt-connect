@@ -27,12 +27,14 @@ from rithmic_nt_connect.order_rows import (
         (2, OrderType.MARKET),
         (3, OrderType.STOP_LIMIT),
         (4, OrderType.STOP_MARKET),
-        (None, OrderType.MARKET),  # absent: advisory default
-        (9, OrderType.MARKET),  # unknown closed-set value: advisory default
-        ("not-a-number", OrderType.MARKET),
+        (None, None),  # absent: do not invent MARKET
+        (9, None),  # unknown closed-set value
+        ("not-a-number", None),
     ],
 )
-def test_order_type_from_price_type(price_type: Any, expected: OrderType) -> None:
+def test_order_type_from_price_type(
+    price_type: Any, expected: OrderType | None
+) -> None:
     assert order_type_from_fields({"price_type": price_type}) is expected
 
 
@@ -43,12 +45,12 @@ def test_order_type_from_price_type(price_type: Any, expected: OrderType) -> Non
         (2, TimeInForce.GTC),
         (3, TimeInForce.IOC),
         (4, TimeInForce.FOK),
-        (None, TimeInForce.GTC),
-        (9, TimeInForce.GTC),
-        ("x", TimeInForce.GTC),
+        (None, None),
+        (9, None),
+        ("x", None),
     ],
 )
-def test_tif_from_duration(duration: Any, expected: TimeInForce) -> None:
+def test_tif_from_duration(duration: Any, expected: TimeInForce | None) -> None:
     assert tif_from_fields({"duration": duration}) is expected
 
 

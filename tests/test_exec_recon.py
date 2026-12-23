@@ -916,6 +916,33 @@ def test_recovered_external_fill_status_has_no_client_order_id() -> None:
     assert report.client_order_id is None
 
 
+def test_incomplete_order_row_is_skipped_instead_of_inventing_terms() -> None:
+    client = _report_client()
+    complete = {
+        "basket_id": "B-NQ",
+        "symbol": "NQU6",
+        "account_id": "ACC1",
+        "price_type": 1,
+        "duration": 2,
+        "kind": "accepted",
+        "status": "OPEN",
+        "transaction_type": 1,
+        "quantity": 1,
+        "total_fill_size": 0,
+        "price": 21000.0,
+    }
+    assert drain_for(client).order_status_report_from_fields(complete, 2) is not None
+    for missing in ("price_type", "duration", "transaction_type"):
+        incomplete = dict(complete)
+        incomplete[missing] = None
+        assert (
+            drain_for(client).order_status_report_from_fields(incomplete, 2) is None
+        ), missing
+    unknown = dict(complete)
+    unknown["price_type"] = 9
+    assert drain_for(client).order_status_report_from_fields(unknown, 2) is None
+
+
 def test_recovered_reports_preserve_exact_instrument_and_account_identity() -> None:
     client = _report_client()
     for symbol in ("NQU6", "MNQU6"):

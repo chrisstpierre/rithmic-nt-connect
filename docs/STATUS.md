@@ -191,7 +191,7 @@ Cross-cutting items from [`references/nautilus-adapter-conventions.md`](referenc
 | Creds at construction | [x] | |
 | Env / endpoint not mixed | [x] | Live / Demo / Test on `SessionConfig` |
 | Distinct `InstrumentId`s | [x] | |
-| One convert boundary; reject closed-set unknowns | [~] | Wire normalization is strict (`_convert.py` / `_orders.py` `enum_int`; bindable gate `order_rows.row_is_trustworthy`), but advisory status/recon builders in `order_rows.py` still fall back to MARKET / GTC / ACCEPTED / BUY for unknown closed-set values instead of rejecting |
+| One convert boundary; reject closed-set unknowns | [~] | Wire normalization is strict (`_convert.py` / `_orders.py` `enum_int`; bindable gate `order_rows.row_is_trustworthy`). Recon skips a row whose side, `price_type`, or `duration` is missing or unknown instead of inventing BUY / MARKET / GTC. A complete row whose status is not recognizably terminal still maps to ACCEPTED so recon does not invent a cancel. |
 | `ts_event` venue / `ts_init` clock | [x] | |
 | Book `F_LAST` / `F_SNAPSHOT` | [x] | Snapshot envelope; last delta includes `F_LAST` |
 | Subscribe intent vs confirm | [~] | Ticks/quotes tracked; book unsubscribe wired (plants/gateway/direct) |
