@@ -3,10 +3,11 @@
 One place decides what a normalized Rithmic order row (live notification or
 working-orders drain row) means: order type / time-in-force / trigger type /
 status, and whether a drain row is trustworthy enough to bind a venue id.
-Builders are deliberately permissive for advisory reports (unknown closed-set
-values fall back to MARKET / GTC / ACCEPTED so one malformed row cannot abort
-recon); ``row_is_trustworthy`` is the strict gate for anything that binds
-identity.
+Missing or unknown order type, time-in-force, or side is unknown. Report
+builders skip that row instead of inventing MARKET / GTC / BUY. A complete
+row whose status is not recognizably terminal still maps to ACCEPTED so recon
+does not invent a cancel. ``row_is_trustworthy`` remains the gate for binding
+a venue id.
 """
 
 from __future__ import annotations
@@ -42,26 +43,20 @@ TRIGGERABLE_ORDER_TYPES = frozenset(
 )
 
 
-def order_type_from_fields(fields: dict[str, Any]) -> OrderType:
-    """Nautilus order type for a normalized notification row (pure)."""
-    raw = fields.get("price_type")
-    if raw is None:
-        return OrderType.MARKET
-    try:
-        return RITHMIC_PRICE_TYPE_TO_ORDER_TYPE.get(int(raw), OrderType.MARKET)
-    except (TypeError, ValueError):
-        return OrderType.MARKET
+def order_type_from_fields(fields: dict[str, Any]) -> OrderType | None:
+    """Nautilus order type, or ``None`` when ``price_type`` is absent or unknown."""
+    value = enum_int(fields.get("price_type"))
+    if value is None:
+        return None
+    return RITHMIC_PRICE_TYPE_TO_ORDER_TYPE.get(value)
 
 
-def tif_from_fields(fields: dict[str, Any]) -> TimeInForce:
-    """Nautilus time-in-force for a normalized notification row (pure)."""
-    raw = fields.get("duration")
-    if raw is None:
-        return TimeInForce.GTC
-    try:
-        return RITHMIC_DURATION_TO_TIF.get(int(raw), TimeInForce.GTC)
-    except (TypeError, ValueError):
-        return TimeInForce.GTC
+def tif_from_fields(fields: dict[str, Any]) -> TimeInForce | None:
+    """Nautilus time-in-force, or ``None`` when ``duration`` is absent or unknown."""
+    value = enum_int(fields.get("duration"))
+    if value is None:
+        return None
+    return RITHMIC_DURATION_TO_TIF.get(value)
 
 
 def trigger_type_from_fields(fields: dict[str, Any]) -> TriggerType | None:

@@ -19,7 +19,6 @@ from nautilus_trader.model import (
     ClientOrderId,
     ExecutionMassStatus,
     FillReport,
-    OrderSide,
     OrderStatus,
     OrderStatusReport,
     PositionSide,
@@ -143,11 +142,11 @@ class WorkingOrdersDrain:
     ) -> OrderStatusReport | None:
         """Build an advisory ``OrderStatusReport`` from normalized wire fields.
 
-        Deliberately permissive: unknown closed-set fields fall back to
-        ``BUY``/``MARKET``/``GTC``/``ACCEPTED`` so one malformed row cannot
-        abort the whole recon. Whether a row is trustworthy enough to bind a
-        venue id is decided separately by ``row_is_trustworthy`` (the drain
-        boundary), not here.
+        Missing or unknown side, order type, or time-in-force skips this
+        row. One malformed row does not abort the rest of recon, and the
+        report does not invent ``BUY`` / ``MARKET`` / ``GTC``. Whether a row
+        is trustworthy enough to bind a venue id is decided separately by
+        ``row_is_trustworthy`` (the drain boundary), not here.
         """
         host = self._host
         basket = fields.get("basket_id")
@@ -177,6 +176,8 @@ class WorkingOrdersDrain:
                 return None
             order_type = order_type_from_fields(fields)
             tif = tif_from_fields(fields)
+            if side is None or order_type is None or tif is None:
+                return None
             status = order_status_from_fields(fields)
             # Event-time fallback, owned HERE: the ordering ``ts_event`` is the
             # iterator's 0-default when the venue sent no timestamp — a report
@@ -192,7 +193,7 @@ class WorkingOrdersDrain:
                 account_id=host.account_id,
                 instrument_id=instrument_id,
                 venue_order_id=VenueOrderId(str(basket)),
-                order_side=side or OrderSide.BUY,
+                order_side=side,
                 order_type=order_type,
                 time_in_force=tif,
                 order_status=status,
@@ -228,9 +229,9 @@ class WorkingOrdersDrain:
     ) -> DrainRowResult:
         """One interpretation boundary for a working-orders drain row.
 
-        Builds a single advisory ``OrderStatusReport`` (permissive: unknown
-        closed-set terms fall back to ``BUY``/``MARKET``/``GTC``/``ACCEPTED``
-        so one malformed row cannot abort a whole recon) and decides
+        Builds an advisory ``OrderStatusReport`` only when side, order type,
+        and time-in-force are real (a malformed row cannot abort the rest)
+        and decides
         ``bindable`` separately — a row binds a venue id only when its
         closed-set execution terms are real (``row_is_trustworthy``). Every
         drain/recon caller consumes this; no caller re-implements "usable".
